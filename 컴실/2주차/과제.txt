@@ -1,0 +1,2 @@
+1.Train ACC : 0.9850
+Validation ACC : 0.7892

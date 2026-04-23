@@ -1,0 +1,203 @@
+#include<stdio.h>
+#include<stdlib.h>
+#define MAX_STACK_SIZE 100
+#define MAX_EXPR_SIZE 100
+
+typedef enum{lparen, rparen, plus, minus, times, divide, mod, negative, eos, operand} precedence;
+
+
+int top=0;
+int i=0;
+char pos[]="";
+
+precedence stack[MAX_STACK_SIZE];
+int stack2[MAX_STACK_SIZE];
+char expr[MAX_EXPR_SIZE];
+
+int* createS(int size){
+    int *stack=malloc(size*sizeof(int));
+    return stack;
+}
+
+
+void push(precedence item){
+    stack[++top]=item;
+}
+
+void push2(int item){
+    stack2[++top]=item;
+}
+
+precedence pop(){
+    if(top!=-1){
+        return stack[top--];
+    }
+    
+}
+
+int pop2(){
+    if(top!=-1){
+        return stack2[top--];
+    }
+    
+}
+
+int IsEmpty(){
+    if(top<0){
+        return 1;
+    }
+    return 0;
+}
+
+int IsFULL(){
+    if(top<0){
+        return 1;
+    }
+    return 0;
+}
+
+precedence getToken(char *symbol, int *n, char expr[]){
+    *symbol=expr[(*n)++];
+    switch (*symbol)
+    {
+    case '(': return lparen;
+    case ')': return rparen;
+    case '+': return plus;
+    case '-': return minus;
+    case '/': return divide;
+    case '*': return times;
+    case '%': return mod;
+    case '#': return negative;
+    case '\0': return eos;
+    default: return operand;
+    }
+}
+
+void printToken(precedence token){
+    switch (token)
+    {
+    case plus: 
+        printf("+");
+        pos[i++]='+';
+        break;
+    case minus:
+        printf("-");
+        pos[i++]='-';
+        break;
+    case divide:
+        printf("/");
+        pos[i++]='/';
+        break;
+    case times:
+        printf("*");
+        pos[i++]='*';
+        break;
+    case mod:
+        printf("%%");
+        pos[i++]='%';
+        break;
+    case negative: 
+        printf("#");
+        pos[i++]='#';
+        break;
+    }
+}
+
+int isp[]={0, 19, 12, 12, 13, 13, 13, 17, 0};
+int icp[]={20, 19, 12, 12, 13, 13, 13, 17, 0};
+precedence token;
+
+
+void postfix(){
+    char symbol;
+    int n=0;
+    int flag=0;
+    stack[0]=eos;
+    
+    for(token=getToken(&symbol,&n,expr);token!=eos;token=getToken(&symbol,&n,expr)){
+        if((stack[top]==lparen)&&(token==minus)){
+            if(!flag) token=negative;
+        }
+        else if((n==1)&&(token==minus)){
+            token=negative;
+        }
+
+        if(token==operand){
+            printf("%c",symbol);
+            flag=1;
+            pos[i++]=symbol;
+        }
+        else if(token==rparen){
+            while(stack[top]!=lparen){
+                printToken(pop());
+            }
+            pop();
+        }
+        else{
+            if(token==lparen){
+                flag=0;
+            }
+            while(isp[stack[top]]>= icp[token]){
+                printToken(pop());
+            }
+            push(token);
+        }
+    }
+
+    while((token=pop())!=eos){
+        printToken(token);
+    }
+    printf("\n");
+
+}
+
+int eval(){
+    char symbol;
+    int op1,op2;
+    int n=0;
+    token=getToken(&symbol,&n,pos);
+    while(token!=eos){
+        if(token==operand){
+            push2(symbol-'0');
+        }
+        else if(token==negative){
+            op2=pop2()*(-1);
+            push2(op2);
+        }
+        else{
+            op2=pop2();
+            op1=pop2();
+            switch (token)
+            {
+            case plus:
+                push2(op1+op2);
+                break;
+            case minus:
+                push2(op1-op2);
+                break;
+            case times:
+                push2(op1*op2);
+                break;
+            case divide:
+                push2(op1/op2);
+                break;
+            case mod:
+                push2(op1%op2);
+                break;
+            }
+        }
+        token=getToken(&symbol,&n,pos);
+    }
+    return pop2();
+}
+
+
+
+int main(){
+    scanf("%s",expr);
+    printf("Postfix: ");
+    postfix();
+    int ans=eval();
+    printf("Result: %d\n", ans);
+    return 0;
+}
